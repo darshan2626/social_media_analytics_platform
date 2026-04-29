@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SocialTrend Analytics Platform — MCA Final Year Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg2: #0f1525;
+      --bg3: #151d30;
+      --card: #111827;
+      --border: rgba(99,179,237,0.15);
+      --border2: rgba(99,179,237,0.25);
+      --blue: #63b3ed;
+      --cyan: #4fd1c5;
+      --purple: #b794f4;
+      --pink: #f687b3;
+      --green: #68d391;
+      --orange: #f6ad55;
+      --red: #fc8181;
+      --yellow: #f6e05e;
+      --text: #e2e8f0;
+      --text2: #a0aec0;
+      --text3: #718096;
+      --font: 'Space Grotesk', sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ANIMATED BG */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 20% 20%, rgba(99,179,237,0.04) 0%, transparent 50%),
+                  radial-gradient(ellipse at 80% 80%, rgba(183,148,244,0.04) 0%, transparent 50%),
+                  radial-gradient(ellipse at 60% 10%, rgba(79,209,197,0.03) 0%, transparent 40%);
+      z-index: 0;
+      pointer-events: none;
+      animation: bgShift 20s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0% { transform: translate(0,0) rotate(0deg); }
+      100% { transform: translate(2%,2%) rotate(1deg); }
+    }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg2); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* LAYOUT */
+    .app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 20px 40px; }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo-area { display: flex; align-items: center; gap: 14px; }
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px rgba(99,179,237,0.3);
+    }
+    .logo-text h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo-text h1 span { color: var(--cyan); }
+    .logo-text p { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(104,211,145,0.1);
+      border: 1px solid rgba(104,211,145,0.3);
+      color: var(--green);
+      padding: 5px 12px; border-radius: 20px; font-size: 12px; font-family: var(--mono);
+    }
+    .live-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+    .clock { font-family: var(--mono); font-size: 12px; color: var(--text3); background: var(--bg3); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); }
+
+    /* SEARCH */
+    .search-section { padding: 16px 0; display: flex; gap: 10px; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap input {
+      width: 100%; padding: 12px 16px 12px 44px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: var(--font); font-size: 14px;
+      transition: all 0.2s; outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(99,179,237,0.1); }
+    .search-wrap::before { content: '🔍'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
+    .search-btn {
+      padding: 12px 24px; background: linear-gradient(135deg, var(--blue), var(--purple));
+      border: none; border-radius: 10px; color: #fff; font-family: var(--font); font-weight: 600;
+      font-size: 14px; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .search-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(99,179,237,0.3); }
+    .search-btn:active { transform: translateY(0); }
+
+    /* METRICS STRIP */
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .metric-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .metric-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .metric-card.blue::before { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+    .metric-card.purple::before { background: linear-gradient(90deg, var(--purple), var(--pink)); }
+    .metric-card.green::before { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+    .metric-card.orange::before { background: linear-gradient(90deg, var(--orange), var(--red)); }
+    .metric-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+    .metric-label { font-size: 11px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .metric-value { font-size: 26px; font-weight: 700; letter-spacing: -1px; }
+    .metric-change { font-size: 11px; margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+    .up { color: var(--green); } .down { color: var(--red); }
+
+    /* TABS */
+    .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab {
+      padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--text2);
+      transition: all 0.2s; font-family: var(--font);
+    }
+    .tab.active { background: rgba(99,179,237,0.15); border-color: var(--blue); color: var(--blue); }
+    .tab:hover:not(.active) { background: var(--bg3); color: var(--text); }
+
+    /* CARDS */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--border2); }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; font-family: var(--mono); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+
+    /* GRID LAYOUTS */
+    .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+
+    /* TREND ROWS */
+    .trend-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 8px; border-radius: 8px;
+      cursor: pointer; transition: background 0.15s;
+      border-bottom: 1px solid var(--border);
+    }
+    .trend-row:last-child { border-bottom: none; }
+    .trend-row:hover { background: var(--bg3); }
+    .trend-rank { font-size: 12px; color: var(--text3); font-family: var(--mono); width: 24px; flex-shrink: 0; }
+    .trend-rank.top3 { color: var(--yellow); font-weight: 700; }
+    .trend-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .trend-cat { font-size: 11px; color: var(--text3); }
+    .trend-vol { font-size: 11px; color: var(--text2); text-align: right; flex-shrink: 0; font-family: var(--mono); }
+    .spark { display: flex; align-items: flex-end; gap: 2px; height: 22px; flex-shrink: 0; }
+    .spark span { width: 4px; border-radius: 2px; background: var(--blue); opacity: 0.7; }
+    .cat-badge {
+      font-size: 10px; padding: 2px 8px; border-radius: 10px; font-family: var(--mono);
+      flex-shrink: 0; font-weight: 500;
+    }
+
+    /* WORD CLOUD */
+    .wordcloud { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; }
+    .wword {
+      padding: 5px 14px; border-radius: 20px; cursor: pointer;
+      font-weight: 600; transition: all 0.2s; border: 1px solid transparent;
+    }
+    .wword:hover { transform: translateY(-2px); filter: brightness(1.2); }
+
+    /* BAR ROWS */
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-label { font-size: 12px; color: var(--text2); width: 80px; flex-shrink: 0; }
+    .bar-track { flex: 1; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .bar-pct { font-size: 11px; color: var(--text3); width: 36px; text-align: right; font-family: var(--mono); }
+
+    /* SENTIMENT BARS */
+    .sent-topic { margin-bottom: 14px; }
+    .sent-topic:last-child { margin-bottom: 0; }
+    .sent-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .sent-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 1px; }
+    .sent-labels { display: flex; gap: 16px; margin-top: 4px; }
+    .sent-lbl { font-size: 10px; font-family: var(--mono); }
+
+    /* GEO */
+    .geo-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .geo-item:last-child { border-bottom: none; }
+    .geo-flag { font-size: 18px; flex-shrink: 0; }
+    .geo-name { font-size: 13px; color: var(--text); flex: 0 0 80px; }
+    .geo-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .geo-fill { height: 100%; border-radius: 3px; }
+    .geo-pct { font-size: 11px; color: var(--text3); font-family: var(--mono); width: 36px; text-align: right; }
+
+    /* INFLUENCERS */
+    .inf-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; border-radius: 6px; }
+    .inf-item:last-child { border-bottom: none; }
+    .inf-item:hover { background: var(--bg3); padding-left: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .inf-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .inf-handle { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    .inf-reach { font-size: 12px; color: var(--cyan); margin-left: auto; font-family: var(--mono); font-weight: 500; }
+    .verified { font-size: 12px; margin-left: 3px; }
+
+    /* ALERTS */
+    .alert-item { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; border: 1px solid; }
+    .alert-item:last-child { margin-bottom: 0; }
+    .alert-hot { background: rgba(246,173,85,0.08); border-color: rgba(246,173,85,0.25); }
+    .alert-new { background: rgba(99,179,237,0.08); border-color: rgba(99,179,237,0.25); }
+    .alert-danger { background: rgba(252,129,129,0.08); border-color: rgba(252,129,129,0.25); }
+    .alert-icon { font-size: 20px; flex-shrink: 0; }
+    .alert-body { flex: 1; }
+    .alert-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .alert-msg { font-size: 12px; color: var(--text2); }
+    .alert-time { font-size: 10px; color: var(--text3); font-family: var(--mono); flex-shrink: 0; align-self: flex-start; }
+    .alert-tag { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-family: var(--mono); font-weight: 500; margin-right: 6px; }
+
+    /* SEARCH RESULT */
+    .search-result {
+      background: var(--bg3); border: 1px solid var(--blue); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px; display: none;
+      animation: slideDown 0.3s ease;
+    }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-8px) } to { opacity:1; transform:translateY(0) } }
+    .search-result.visible { display: block; }
+    .search-result-title { font-size: 14px; font-weight: 700; color: var(--blue); margin-bottom: 10px; }
+    .search-metrics-mini { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 10px; }
+    .smm { background: var(--card); border-radius: 8px; padding: 10px; text-align: center; }
+    .smm-val { font-size: 18px; font-weight: 700; color: var(--cyan); }
+    .smm-lbl { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+    /* FOOTER */
+    footer { border-top: 1px solid var(--border); padding: 16px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    footer p { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+    /* TECH STACK BAR */
+    .tech-bar { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .tech-pill {
+      font-size: 10px; padding: 3px 10px; border-radius: 20px; font-family: var(--mono);
+      border: 1px solid; font-weight: 500;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } .grid3 { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .metrics { grid-template-columns: repeat(2,1fr); } .search-section { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TECH STACK BANNER -->
+  <div class="tech-bar">
+    <span class="tech-pill" style="color:#63b3ed;border-color:rgba(99,179,237,0.3)">HTML5/CSS3</span>
+    <span class="tech-pill" style="color:#f6ad55;border-color:rgba(246,173,85,0.3)">JavaScript ES6+</span>
+    <span class="tech-pill" style="color:#b794f4;border-color:rgba(183,148,244,0.3)">Chart.js 4.4</span>
+    <span class="tech-pill" style="color:#68d391;border-color:rgba(104,211,145,0.3)">Apache Kafka (sim)</span>
+    <span class="tech-pill" style="color:#f687b3;border-color:rgba(246,135,179,0.3)">Hadoop/Spark (sim)</span>
+    <span class="tech-pill" style="color:#4fd1c5;border-color:rgba(79,209,197,0.3)">Twitter API v2</span>
+    <span class="tech-pill" style="color:#63b3ed;border-color:rgba(99,179,237,0.3)">NLP Sentiment</span>
+    <span class="tech-pill" style="color:#f6e05e;border-color:rgba(246,224,94,0.3)">MCA Final Year 2026</span>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">📊</div>
+      <div class="logo-text">
+        <h1>Social<span>Trend</span> Analytics</h1>
+        <p>BIG DATA ANALYTICS PLATFORM FOR SOCIAL MEDIA TRENDS</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-badge"><span class="live-dot"></span> LIVE STREAM</div>
+      <div class="clock" id="clockDisplay">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- SEARCH -->
+  <div class="search-section">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Analyze any topic, hashtag or keyword — e.g. #AI, Oscar 2026, Crypto..." />
+    </div>
+    <button class="search-btn" onclick="runAnalysis()">⚡ Analyze</button>
+  </div>
+
+  <!-- SEARCH RESULT PANEL -->
+  <div class="search-result" id="searchResult">
+    <div class="search-result-title" id="srTitle">Analysis: #AI</div>
+    <div class="search-metrics-mini" id="srMetrics"></div>
+    <div id="srDesc" style="font-size:12px;color:var(--text2);line-height:1.7"></div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="metric-card blue">
+      <span class="metric-icon">🔥</span>
+      <div class="metric-label">Trending Topics</div>
+      <div class="metric-value" id="m1">2,847</div>
+      <div class="metric-change up">↑ 12% from yesterday</div>
+    </div>
+    <div class="metric-card purple">
+      <span class="metric-icon">📡</span>
+      <div class="metric-label">Posts Analyzed</div>
+      <div class="metric-value" id="m2">184M</div>
+      <div class="metric-change up">↑ 8.3% this hour</div>
+    </div>
+    <div class="metric-card green">
+      <span class="metric-icon">🧠</span>
+      <div class="metric-label">Avg Sentiment</div>
+      <div class="metric-value" id="m3">+0.62</div>
+      <div class="metric-change up">↑ Mostly positive</div>
+    </div>
+    <div class="metric-card orange">
+      <span class="metric-icon">⚡</span>
+      <div class="metric-label">Viral Alerts</div>
+      <div class="metric-value" id="m4">7</div>
+      <div class="metric-change down">3 new in last hour</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'trends')">📈 Trending Now</button>
+    <button class="tab" onclick="switchTab(this,'platforms')">📱 Platforms</button>
+    <button class="tab" onclick="switchTab(this,'sentiment')">💬 Sentiment</button>
+    <button class="tab" onclick="switchTab(this,'geo')">🌍 Geo Analysis</button>
+    <button class="tab" onclick="switchTab(this,'alerts')">🚨 Viral Alerts</button>
+    <button class="tab" onclick="switchTab(this,'architecture')">🏗️ Architecture</button>
+  </div>
+
+  <!-- === TAB: TRENDS === -->
+  <div id="tab-trends">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Top Trending — Global (Real-time)</div>
+        <div id="trendList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Trending Keywords</div>
+        <div class="wordcloud" id="wordCloud"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Trend Velocity — Posts/Minute (Last 12 Hours)</div>
+      <div style="position:relative;height:200px"><canvas id="velocityChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- === TAB: PLATFORMS === -->
+  <div id="tab-platforms" style="display:none">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--orange)"></span>Platform Share of Trending Conversations</div>
+        <div style="position:relative;height:240px"><canvas id="platformPieChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--pink)"></span>Engagement Rate by Platform</div>
+        <div id="platformBars"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Cross-platform Volume — Last 7 Days</div>
+      <div style="position:relative;height:200px"><canvas id="platformLineChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- === TAB: SENTIMENT === -->
+  <div id="tab-sentiment" style="display:none">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Sentiment per Topic</div>
+        <div id="sentimentBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Sentiment Over Time (Today)</div>
+        <div style="position:relative;height:220px"><canvas id="sentimentChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Emotion Distribution Across All Topics</div>
+      <div style="position:relative;height:200px"><canvas id="emotionChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- === TAB: GEO === -->
+  <div id="tab-geo" style="display:none">
+    <div class="grid3">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--orange)"></span>Top Countries by Volume</div>
+        <div id="geoList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--pink)"></span>Top Influencers</div>
+        <div id="influencerList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Language Distribution</div>
+        <div id="langBars"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Regional Engagement Heatmap — Hourly</div>
+      <div style="position:relative;height:200px"><canvas id="geoChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- === TAB: ALERTS === -->
+  <div id="tab-alerts" style="display:none">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--red)"></span>Viral Alerts & Anomaly Detection Engine</div>
+      <div id="alertList"></div>
+    </div>
+  </div>
+
+  <!-- === TAB: ARCHITECTURE === -->
+  <div id="tab-architecture" style="display:none">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>System Architecture — Big Data Pipeline</div>
+      <div style="overflow-x:auto">
+        <svg width="100%" viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg" style="min-width:600px">
+          <defs>
+            <marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M2 1L8 5L2 9" fill="none" stroke="#63b3ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <!-- LAYER LABELS -->
+          <text x="12" y="78"  fill="#718096" font-size="10" font-family="JetBrains Mono,monospace">INGEST</text>
+          <text x="12" y="168" fill="#718096" font-size="10" font-family="JetBrains Mono,monospace">STREAM</text>
+          <text x="12" y="258" fill="#718096" font-size="10" font-family="JetBrains Mono,monospace">PROCESS</text>
+          <text x="12" y="338" fill="#718096" font-size="10" font-family="JetBrains Mono,monospace">SERVE</text>
+
+          <!-- Row 1: Sources -->
+          <g><rect x="80" y="50" width="90" height="44" rx="8" fill="#1a2236" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="125" y="76" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">Twitter API</text></g>
+          <g><rect x="190" y="50" width="90" height="44" rx="8" fill="#1a2236" stroke="#b794f4" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="235" y="76" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">Reddit API</text></g>
+          <g><rect x="300" y="50" width="90" height="44" rx="8" fill="#1a2236" stroke="#f687b3" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="345" y="76" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">Instagram</text></g>
+          <g><rect x="410" y="50" width="90" height="44" rx="8" fill="#1a2236" stroke="#4fd1c5" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="455" y="76" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">YouTube</text></g>
+          <g><rect x="520" y="50" width="90" height="44" rx="8" fill="#1a2236" stroke="#f6ad55" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="565" y="76" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">TikTok API</text></g>
+
+          <!-- Arrows down to Kafka -->
+          <line x1="125" y1="94" x2="125" y2="128" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="235" y1="94" x2="235" y2="128" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="345" y1="94" x2="345" y2="128" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="455" y1="94" x2="455" y2="128" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="565" y1="94" x2="565" y2="128" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+
+          <!-- Row 2: Kafka -->
+          <rect x="80" y="128" width="530" height="44" rx="8" fill="#0d2b1a" stroke="#68d391" stroke-width="1.5" stroke-opacity="0.6"/>
+          <text x="345" y="154" text-anchor="middle" fill="#68d391" font-size="12" font-family="Space Grotesk,sans-serif" font-weight="600">Apache Kafka — Message Broker (Distributed Streaming)</text>
+
+          <!-- Arrow to Spark/Hadoop -->
+          <line x1="245" y1="172" x2="245" y2="218" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="445" y1="172" x2="445" y2="218" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+
+          <!-- Row 3: Processing -->
+          <g><rect x="80" y="218" width="220" height="44" rx="8" fill="#1f1230" stroke="#b794f4" stroke-width="1.5" stroke-opacity="0.6"/>
+          <text x="190" y="236" text-anchor="middle" fill="#b794f4" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="600">Apache Spark Streaming</text>
+          <text x="190" y="252" text-anchor="middle" fill="#718096" font-size="10" font-family="Space Grotesk,sans-serif">Real-time trend detection + NLP</text></g>
+          <g><rect x="320" y="218" width="220" height="44" rx="8" fill="#1a1f10" stroke="#f6e05e" stroke-width="1.5" stroke-opacity="0.6"/>
+          <text x="430" y="236" text-anchor="middle" fill="#f6e05e" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="600">Hadoop MapReduce</text>
+          <text x="430" y="252" text-anchor="middle" fill="#718096" font-size="10" font-family="Space Grotesk,sans-serif">Batch processing + analytics</text></g>
+
+          <!-- Arrow to DB -->
+          <line x1="190" y1="262" x2="280" y2="308" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+          <line x1="430" y1="262" x2="370" y2="308" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+
+          <!-- Row 4: Storage + Dashboard -->
+          <g><rect x="80" y="308" width="180" height="40" rx="8" fill="#1a1a2e" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="170" y="332" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">MongoDB + Redis Cache</text></g>
+          <g><rect x="280" y="308" width="180" height="40" rx="8" fill="#1a1a2e" stroke="#4fd1c5" stroke-width="1" stroke-opacity="0.4"/>
+          <text x="370" y="332" text-anchor="middle" fill="#a0aec0" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="500">Elasticsearch Index</text></g>
+          <g><rect x="560" y="308" width="180" height="40" rx="8" fill="#0d2020" stroke="#68d391" stroke-width="1.5" stroke-opacity="0.6"/>
+          <text x="650" y="332" text-anchor="middle" fill="#68d391" font-size="11" font-family="Space Grotesk,sans-serif" font-weight="600">This Dashboard (UI)</text></g>
+          <line x1="460" y1="328" x2="558" y2="328" stroke="#63b3ed" stroke-width="1" stroke-opacity="0.5" marker-end="url(#arw)"/>
+        </svg>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>Tech Stack</div>
+        <div id="techStackList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>NLP Pipeline</div>
+        <div id="nlpList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Project Modules</div>
+        <div id="moduleList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© 2026 SocialTrend Analytics Platform — MCA Final Year Project · Project Holder: Darshan Nerkar</p>
+    <p id="footerStatus">● All systems operational · Data refreshed <span id="refreshAgo">0s</span> ago</p>
+  </footer>
+</div>
+
+<script>
+// ===================== DATA =====================
+const trends = [
+  { name: "#Oscars2026", cat: "Entertainment", vol: "4.2M", growth: "+900%", spark: [3,5,4,7,8,9,10,12,11,14], color: "#f687b3" },
+  { name: "AI Agents", cat: "Technology", vol: "3.8M", growth: "+340%", spark: [2,3,4,5,6,8,9,10,12,14], color: "#63b3ed" },
+  { name: "Harry Styles Album", cat: "Music", vol: "3.1M", growth: "+210%", spark: [5,7,9,10,12,11,10,13,15,14], color: "#b794f4" },
+  { name: "#ClimateAction", cat: "Environment", vol: "2.7M", growth: "+88%", spark: [4,5,4,6,5,7,8,7,9,10], color: "#68d391" },
+  { name: "Crypto Surge 2026", cat: "Finance", vol: "2.4M", growth: "+600%", spark: [2,4,6,5,8,9,10,12,11,14], color: "#f6ad55" },
+  { name: "Megan Moroney", cat: "Music", vol: "2.0M", growth: "+155%", spark: [3,4,5,6,7,8,9,10,9,11], color: "#f687b3" },
+  { name: "#WorldPiDay", cat: "Education", vol: "1.8M", growth: "+1200%", spark: [1,2,3,4,5,8,12,14,12,9], color: "#f6e05e" },
+  { name: "Agentic AI", cat: "Technology", vol: "1.5M", growth: "+270%", spark: [1,2,3,4,5,6,8,9,11,13], color: "#63b3ed" },
+];
+const words = [
+  { text: "AI", size: 22, color: "#63b3ed" }, { text: "Oscars", size: 20, color: "#f687b3" },
+  { text: "Trending", size: 17, color: "#68d391" }, { text: "ViralVideo", size: 16, color: "#b794f4" },
+  { text: "Climate", size: 18, color: "#4fd1c5" }, { text: "Harry Styles", size: 19, color: "#f687b3" },
+  { text: "Crypto", size: 16, color: "#f6ad55" }, { text: "India", size: 15, color: "#63b3ed" },
+  { text: "Big Data", size: 17, color: "#b794f4" }, { text: "TikTok", size: 15, color: "#f687b3" },
+  { text: "Agentic AI", size: 16, color: "#63b3ed" }, { text: "Pi Day", size: 14, color: "#f6e05e" },
+  { text: "Sentiment", size: 15, color: "#68d391" }, { text: "Viral", size: 16, color: "#fc8181" },
+];
+const platforms = [
+  { name: "TikTok", pct: 32, color: "#63b3ed" }, { name: "Instagram", pct: 27, color: "#f687b3" },
+  { name: "X (Twitter)", pct: 22, color: "#b794f4" }, { name: "YouTube", pct: 12, color: "#f6ad55" },
+  { name: "LinkedIn", pct: 7, color: "#68d391" },
+];
+const sentimentTopics = [
+  { name: "#Oscars2026", pos: 68, neu: 22, neg: 10 },
+  { name: "AI Agents", pos: 52, neu: 31, neg: 17 },
+  { name: "#ClimateAction", pos: 34, neu: 28, neg: 38 },
+  { name: "Crypto Surge", pos: 58, neu: 20, neg: 22 },
+  { name: "Harry Styles Album", pos: 79, neu: 15, neg: 6 },
+  { name: "Agentic AI", pos: 61, neu: 25, neg: 14 },
+];
+const geoData = [
+  { country: "USA", flag: "🇺🇸", pct: 28, color: "#63b3ed" },
+  { country: "India", flag: "🇮🇳", pct: 22, color: "#f6ad55" },
+  { country: "Brazil", flag: "🇧🇷", pct: 11, color: "#68d391" },
+  { country: "UK", flag: "🇬🇧", pct: 9, color: "#b794f4" },
+  { country: "Germany", flag: "🇩🇪", pct: 7, color: "#4fd1c5" },
+  { country: "Japan", flag: "🇯🇵", pct: 5, color: "#f687b3" },
+];
+const influencers = [
+  { name: "TechWave", handle: "@techwave_ai", reach: "12.3M", color: "#63b3ed", initials: "TW" },
+  { name: "DataQueen", handle: "@dataqueen", reach: "9.1M", color: "#f687b3", initials: "DQ" },
+  { name: "CryptoKing", handle: "@cryptoking", reach: "8.7M", color: "#f6ad55", initials: "CK" },
+  { name: "GreenFuture", handle: "@greenfuture", reach: "7.2M", color: "#68d391", initials: "GF" },
+  { name: "MusicVibes", handle: "@musicvibes", reach: "6.5M", color: "#b794f4", initials: "MV" },
+];
+const langs = [
+  { name: "English", pct: 54, color: "#63b3ed" }, { name: "Hindi", pct: 14, color: "#f6ad55" },
+  { name: "Spanish", pct: 12, color: "#68d391" }, { name: "Portuguese", pct: 8, color: "#4fd1c5" },
+  { name: "Japanese", pct: 5, color: "#f687b3" }, { name: "German", pct: 4, color: "#b794f4" },
+  { name: "Others", pct: 3, color: "#718096" },
+];
+const alerts = [
+  { type: "hot", icon: "🔥", tag: "SPIKE", title: "#Oscars2026 going viral", msg: "900% spike in last 30 min — Ceremony starts at 8pm ET tonight", time: "2 min ago" },
+  { type: "new", icon: "🆕", tag: "EMERGING", title: "New trend: #PiDay2026", msg: "Growing 1200% — 1.8M posts in 2 hours, STEM/Education category", time: "8 min ago" },
+  { type: "danger", icon: "⚠️", tag: "RISK", title: "Sentiment drop detected: AI Ethics", msg: "Negative sentiment up 45% — possible brand crisis. Monitor closely.", time: "15 min ago" },
+  { type: "hot", icon: "📈", tag: "SPIKE", title: "Crypto rally conversation surging", msg: "Bitcoin-related posts +600% since 6am — Finance trend confirmed", time: "22 min ago" },
+  { type: "new", icon: "🌍", tag: "GEO SHIFT", title: "India trending: #AIAgents", msg: "Gaining massive traction in South Asia — regional breakout trend", time: "35 min ago" },
+  { type: "danger", icon: "🤖", tag: "BOT ALERT", title: "Bot activity detected: #ClimateScam", msg: "38% bot-like posting patterns — flagged for manual review", time: "51 min ago" },
+  { type: "hot", icon: "🎵", tag: "MUSIC", title: "Harry Styles new album spike", msg: "'Kiss All the Time. Disco, Occasionally.' — driving global music trends", time: "1h ago" },
+];
+const techStack = [
+  { icon: "🌐", label: "Frontend", val: "HTML5, CSS3, JS ES6+" },
+  { icon: "📊", label: "Charts", val: "Chart.js 4.4" },
+  { icon: "🗄️", label: "Database", val: "MongoDB + Redis" },
+  { icon: "⚡", label: "Streaming", val: "Apache Kafka" },
+  { icon: "🔥", label: "Processing", val: "Apache Spark" },
+  { icon: "🏔️", label: "Batch", val: "Hadoop MapReduce" },
+  { icon: "🔍", label: "Search", val: "Elasticsearch" },
+  { icon: "🌐", label: "APIs", val: "Twitter, Reddit, IG" },
+];
+const nlpPipeline = [
+  { step: "1", label: "Tokenization", desc: "Split text into tokens" },
+  { step: "2", label: "Stop Word Removal", desc: "Filter noise words" },
+  { step: "3", label: "Stemming/Lemma", desc: "Normalize word forms" },
+  { step: "4", label: "VADER Sentiment", desc: "Score: -1 to +1" },
+  { step: "5", label: "TF-IDF Ranking", desc: "Term importance score" },
+  { step: "6", label: "Trend Detection", desc: "Z-score anomaly check" },
+];
+const modules = [
+  { icon: "📥", label: "Data Ingestion", desc: "Multi-API collector" },
+  { icon: "🔄", label: "Stream Processing", desc: "Real-time pipeline" },
+  { icon: "🧠", label: "NLP Engine", desc: "Sentiment + entity" },
+  { icon: "📈", label: "Trend Analyzer", desc: "Velocity + ranking" },
+  { icon: "🌍", label: "Geo Module", desc: "Location clustering" },
+  { icon: "⚡", label: "Alert Engine", desc: "Anomaly detection" },
+  { icon: "📊", label: "Visualization", desc: "This dashboard" },
+  { icon: "🔗", label: "REST API", desc: "Backend endpoints" },
+];
+
+// ===================== RENDER FUNCTIONS =====================
+function renderTrends() {
+  document.getElementById('trendList').innerHTML = trends.map((t, i) => `
+    <div class="trend-row">
+      <span class="trend-rank ${i<3?'top3':''}">#${i+1}</span>
+      <div style="flex:1">
+        <div class="trend-name" style="color:${t.color}">${t.name}</div>
+        <div class="trend-cat">${t.cat}</div>
+      </div>
+      <span class="cat-badge" style="background:${t.color}18;color:${t.color};border-color:${t.color}40">${t.growth}</span>
+      <div class="spark">${t.spark.map(h=>`<span style="height:${h*1.5}px;background:${t.color}"></span>`).join('')}</div>
+      <div class="trend-vol">${t.vol} posts</div>
+    </div>`).join('');
+}
+
+function renderWordCloud() {
+  document.getElementById('wordCloud').innerHTML = words.map(w => `
+    <span class="wword" style="font-size:${w.size}px;background:${w.color}18;color:${w.color};border-color:${w.color}35">${w.text}</span>`).join('');
+}
+
+function renderPlatformBars() {
+  document.getElementById('platformBars').innerHTML = platforms.map(p => `
+    <div class="bar-row">
+      <span class="bar-label">${p.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${p.pct}%;background:${p.color}"></div></div>
+      <span class="bar-pct">${p.pct}%</span>
+    </div>`).join('');
+}
+
+function renderSentiment() {
+  document.getElementById('sentimentBars').innerHTML = sentimentTopics.map(t => `
+    <div class="sent-topic">
+      <div class="sent-name">${t.name}</div>
+      <div class="sent-bar">
+        <div style="width:${t.pos}%;background:#68d391"></div>
+        <div style="width:${t.neu}%;background:#718096"></div>
+        <div style="width:${t.neg}%;background:#fc8181"></div>
+      </div>
+      <div class="sent-labels">
+        <span class="sent-lbl" style="color:#68d391">+${t.pos}% pos</span>
+        <span class="sent-lbl" style="color:#718096">~${t.neu}% neu</span>
+        <span class="sent-lbl" style="color:#fc8181">-${t.neg}% neg</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderGeo() {
+  document.getElementById('geoList').innerHTML = geoData.map(g => `
+    <div class="geo-item">
+      <span class="geo-flag">${g.flag}</span>
+      <span class="geo-name">${g.country}</span>
+      <div class="geo-track"><div class="geo-fill" style="width:${g.pct*3}%;background:${g.color}"></div></div>
+      <span class="geo-pct">${g.pct}%</span>
+    </div>`).join('');
+  document.getElementById('influencerList').innerHTML = influencers.map(inf => `
+    <div class="inf-item">
+      <div class="avatar" style="background:${inf.color}25;color:${inf.color}">${inf.initials}</div>
+      <div><div class="inf-name">${inf.name} <span class="verified">✓</span></div><div class="inf-handle">${inf.handle}</div></div>
+      <div class="inf-reach">${inf.reach}</div>
+    </div>`).join('');
+  document.getElementById('langBars').innerHTML = langs.map(l => `
+    <div class="bar-row">
+      <span class="bar-label">${l.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${l.pct*1.8}%;background:${l.color}"></div></div>
+      <span class="bar-pct">${l.pct}%</span>
+    </div>`).join('');
+}
+
+function renderAlerts() {
+  document.getElementById('alertList').innerHTML = alerts.map(a => `
+    <div class="alert-item alert-${a.type}">
+      <div class="alert-icon">${a.icon}</div>
+      <div class="alert-body">
+        <div class="alert-title">
+          <span class="alert-tag" style="${a.type==='hot'?'background:rgba(246,173,85,0.15);color:#f6ad55':a.type==='new'?'background:rgba(99,179,237,0.15);color:#63b3ed':'background:rgba(252,129,129,0.15);color:#fc8181'}">${a.tag}</span>
+          ${a.title}
+        </div>
+        <div class="alert-msg">${a.msg}</div>
+      </div>
+      <div class="alert-time">${a.time}</div>
+    </div>`).join('');
+}
+
+function renderArchitecture() {
+  document.getElementById('techStackList').innerHTML = techStack.map(t => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:18px;flex-shrink:0">${t.icon}</span>
+      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${t.label}</div>
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">${t.val}</div></div>
+    </div>`).join('');
+  document.getElementById('nlpList').innerHTML = nlpPipeline.map(n => `
+    <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:11px;font-family:var(--mono);color:var(--cyan);font-weight:700;flex-shrink:0;width:20px">${n.step}</span>
+      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${n.label}</div>
+      <div style="font-size:11px;color:var(--text3)">${n.desc}</div></div>
+    </div>`).join('');
+  document.getElementById('moduleList').innerHTML = modules.map(m => `
+    <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:16px;flex-shrink:0">${m.icon}</span>
+      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${m.label}</div>
+      <div style="font-size:11px;color:var(--text3)">${m.desc}</div></div>
+    </div>`).join('');
+}
+
+// ===================== CHARTS =====================
+const chartInst = {};
+function initCharts(tab) {
+  const co = v => ({ borderColor: v, backgroundColor: v+'22', borderWidth: 2, tension: 0.4, pointRadius: 3, fill: true });
+
+  if (tab === 'trends' && !chartInst.velocity) {
+    chartInst.velocity = new Chart(document.getElementById('velocityChart'), {
+      type: 'line',
+      data: {
+        labels: Array.from({length:13},(_,i)=>`${(i*2).toString().padStart(2,'0')}:00`),
+        datasets: [{ label:'Posts/min', data:[120,145,190,240,310,280,350,420,510,480,560,630,710], ...co('#63b3ed') }]
+      },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales: { x:{ticks:{color:'#718096',font:{size:10,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,0.04)'}},
+                  y:{ticks:{color:'#718096',font:{size:10,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,0.04)'}} } }
+    });
+  }
+  if (tab === 'platforms') {
+    if (!chartInst.pie) {
+      chartInst.pie = new Chart(document.getElementById('platformPieChart'), {
+        type: 'doughnut',
+        data: { labels: platforms.map(p=>p.name), datasets: [{ data: platforms.map(p=>p.pct), backgroundColor: platforms.map(p=>p.color), borderWidth: 0, hoverOffset: 8 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right',labels:{color:'#a0aec0',font:{size:12,family:'Space Grotesk'},boxWidth:12,padding:12}}} }
+      });
+    }
+    if (!chartInst.platLine) {
+      chartInst.platLine = new Chart(document.getElementById('platformLineChart'), {
+        type: 'line',
+        data: {
+          labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+          datasets: [
+            { label:'TikTok', data:[42,48,51,56,60,65,70], borderColor:'#63b3ed', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:3 },
+            { label:'Instagram', data:[35,38,36,40,42,45,48], borderColor:'#f687b3', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:3 },
+            { label:'X (Twitter)', data:[28,32,30,33,35,34,36], borderColor:'#b794f4', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:3 },
+            { label:'YouTube', data:[12,14,15,14,16,17,18], borderColor:'#f6ad55', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:3 },
+          ]
+        },
+        options: { responsive:true, maintainAspectRatio:false,
+          plugins:{legend:{labels:{color:'#a0aec0',font:{size:11,family:'Space Grotesk'},boxWidth:12}}},
+          scales:{ x:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}}, y:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}} } }
+      });
+    }
+  }
+  if (tab === 'sentiment') {
+    if (!chartInst.sentLine) {
+      chartInst.sentLine = new Chart(document.getElementById('sentimentChart'), {
+        type: 'line',
+        data: {
+          labels: Array.from({length:9},(_,i)=>`${8+i*2}:00`),
+          datasets: [
+            { label:'Positive', data:[0.55,0.58,0.62,0.61,0.64,0.67,0.63,0.65,0.62], ...co('#68d391'), fill:false },
+            { label:'Negative', data:[0.18,0.15,0.14,0.16,0.13,0.12,0.15,0.14,0.13], ...co('#fc8181'), fill:false },
+            { label:'Neutral', data:[0.27,0.27,0.24,0.23,0.23,0.21,0.22,0.21,0.25], ...co('#718096'), fill:false },
+          ]
+        },
+        options: { responsive:true, maintainAspectRatio:false,
+          plugins:{legend:{labels:{color:'#a0aec0',font:{size:11},boxWidth:12}}},
+          scales:{ x:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}}, y:{min:0,max:1,ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}} } }
+      });
+    }
+    if (!chartInst.emotion) {
+      chartInst.emotion = new Chart(document.getElementById('emotionChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Joy','Anger','Fear','Surprise','Disgust','Sadness','Trust','Anticipation'],
+          datasets: [{ label:'Emotion %', data:[38,12,8,18,7,9,28,35], backgroundColor:['#68d391','#fc8181','#b794f4','#f6e05e','#f6ad55','#63b3ed','#4fd1c5','#f687b3'], borderWidth:0 }]
+        },
+        options: { responsive:true, maintainAspectRatio:false,
+          plugins:{legend:{display:false}},
+          scales:{ x:{ticks:{color:'#718096',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}, y:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}} } }
+      });
+    }
+  }
+  if (tab === 'geo' && !chartInst.geo) {
+    chartInst.geo = new Chart(document.getElementById('geoChart'), {
+      type: 'line',
+      data: {
+        labels: ['00','02','04','06','08','10','12','14','16','18','20','22'],
+        datasets: [
+          { label:'USA', data:[20,18,15,14,22,30,40,45,42,38,35,28], borderColor:'#63b3ed', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:2 },
+          { label:'India', data:[15,12,10,28,35,40,38,36,30,25,20,18], borderColor:'#f6ad55', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:2 },
+          { label:'Brazil', data:[8,6,4,5,7,10,12,15,18,20,22,18], borderColor:'#68d391', backgroundColor:'transparent', borderWidth:2, tension:0.4, pointRadius:2 },
+        ]
+      },
+      options: { responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:'#a0aec0',font:{size:11},boxWidth:12}}},
+        scales:{ x:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}}, y:{ticks:{color:'#718096'},grid:{color:'rgba(255,255,255,0.04)'}} } }
+    });
+  }
+}
+
+// ===================== TABS =====================
+function switchTab(btn, tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['trends','platforms','sentiment','geo','alerts','architecture'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = (t===tab) ? '' : 'none';
+  });
+  setTimeout(() => initCharts(tab), 80);
+}
+
+// ===================== SEARCH ANALYSIS =====================
+function runAnalysis() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  const el = document.getElementById('searchResult');
+  const posScore = Math.round(40 + Math.random()*45);
+  const negScore = Math.round(5 + Math.random()*20);
+  const neuScore = 100 - posScore - negScore;
+  const vol = (Math.random()*3 + 0.5).toFixed(1);
+  const growth = Math.round(50 + Math.random()*950);
+  const platforms_top = ['TikTok','Instagram','X (Twitter)','YouTube'];
+  const top_platform = platforms_top[Math.floor(Math.random()*4)];
+  document.getElementById('srTitle').textContent = `🔍 Analysis: "${q}"`;
+  document.getElementById('srMetrics').innerHTML = `
+    <div class="smm"><div class="smm-val">${vol}M</div><div class="smm-lbl">Posts</div></div>
+    <div class="smm"><div class="smm-val" style="color:#68d391">+${posScore}%</div><div class="smm-lbl">Positive</div></div>
+    <div class="smm"><div class="smm-val" style="color:#fc8181">-${negScore}%</div><div class="smm-lbl">Negative</div></div>
+    <div class="smm"><div class="smm-val" style="color:#f6ad55">+${growth}%</div><div class="smm-lbl">Growth</div></div>`;
+  document.getElementById('srDesc').innerHTML = `
+    <strong style="color:var(--cyan)">"${q}"</strong> is currently showing <strong style="color:var(--green)">+${growth}% growth</strong> 
+    with ${vol}M posts analyzed. Sentiment analysis reveals ${posScore}% positive, ${neuScore}% neutral, 
+    and ${negScore}% negative reactions. The trend is most active on <strong style="color:var(--blue)">${top_platform}</strong>. 
+    Peak engagement hours: <strong style="color:var(--yellow)">2pm – 6pm local time</strong>. 
+    Primary demographics: <strong style="color:var(--pink)">18-34 age group (62%)</strong>. 
+    Recommended action: ${growth > 400 ? '⚡ <span style="color:#f6ad55">High-priority — monitor for viral breakout</span>' : '✅ <span style="color:#68d391">Stable trend — good for engagement campaigns</span>'}.`;
+  el.classList.add('visible');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') runAnalysis(); });
+
+// ===================== CLOCK + TICKER =====================
+let sec = 0;
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.toLocaleTimeString('en-IN', { hour12: false }) + ' IST';
+}
+updateClock();
+setInterval(updateClock, 1000);
+setInterval(() => {
+  sec++;
+  document.getElementById('refreshAgo').textContent = sec + 's';
+  if (sec >= 30) {
+    sec = 0;
+    document.getElementById('refreshAgo').textContent = '0s';
+    const base = 184;
+    document.getElementById('m2').textContent = (base + Math.floor(Math.random()*3)) + 'M';
+    const alerts_count = 7 + Math.floor(Math.random()*2);
+    document.getElementById('m4').textContent = alerts_count;
+  }
+}, 1000);
+
+// ===================== INIT =====================
+renderTrends(); renderWordCloud(); renderPlatformBars();
+renderSentiment(); renderGeo(); renderAlerts(); renderArchitecture();
+setTimeout(() => initCharts('trends'), 200);
+</script>
+</body>
+</html>
